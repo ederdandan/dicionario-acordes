@@ -129,8 +129,15 @@ function renderInstruments() {
   $('instrumentos').replaceChildren(...Object.values(INSTRUMENTS).map(i =>
     button(i.name, 'chip', () => setInstrument(i.id), { 'aria-pressed': String(i.id === state.instrument) })));
   const tunings = Object.entries(inst().tunings);
-  // Seletor rápido só quando há mais de uma afinação
-  $('afinacoes').replaceChildren(...(tunings.length > 1 ? tunings : []).map(([tid, t]) =>
+  // Seletor rápido só quando há mais de uma afinação; com muitas (violão), uma lista em vez de botões
+  if (tunings.length > 5) {
+    const s = Object.assign(document.createElement('select'), { className: 'tuning-select' });
+    s.setAttribute('aria-label', 'Afinação');
+    s.replaceChildren(...tunings.map(([tid, t]) => Object.assign(document.createElement('option'), { value: tid, textContent: t.name })));
+    s.value = state.tuning;
+    s.addEventListener('change', () => setTuning(s.value));
+    $('afinacoes').replaceChildren(s);
+  } else $('afinacoes').replaceChildren(...(tunings.length > 1 ? tunings : []).map(([tid, t]) =>
     button(t.short || t.name, 'chip', () => setTuning(tid), {
       'aria-pressed': String(tid === state.tuning), title: t.name, 'aria-label': `Afinação ${t.name}`,
     })));
@@ -142,7 +149,7 @@ function renderInstruments() {
   sel.value = `${state.instrument}/${state.tuning}`;
   const t = tun();
   $('afinacao-info').hidden = state.tuning === Object.keys(inst().tunings)[0];
-  $('afinacao-info').textContent = `${t.name} · ${t.courses.map(c => c.notes.join('+')).join(' ')}`;
+  $('afinacao-info').textContent = `${t.name} · ${t.courses.map(c => c.notes.join('+')).join(' ')}${t.note ? ' — ' + t.note : ''}`;
 }
 
 const TAB_SHORT = { basicos: 'Básicos', setimas: '7ª e 6ª', extensoes: '9ª/11ª/13ª', alterados: 'Alterados', inversoes: 'Inversões' };

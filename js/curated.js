@@ -55,6 +55,9 @@ export const CURATED = {
       {"f":"0-2-0-1-0-0","d":"0-2-0-1-0-0","l":"Posição Aberta (2 dedos)"},
       {"f":"0-2-2-1-3-0","d":"0-2-3-1-4-0","l":"Posição Aberta (4 dedos)"}
     ],
+    "E7M": [
+      {"f":"0-2-1-1-0-0","d":"0-3-1-2-0-0","l":"Posição Aberta"}
+    ],
     "Em": [
       {"f":"0-2-2-0-0-0","d":"0-2-3-0-0-0","l":"Posição Aberta"}
     ],
@@ -126,3 +129,33 @@ export const CURATED = {
     "Bm":   [{"f":"4-2-2-2","d":"3-1-1-1","l":"Pestana na 2ª"}]
   }
 };
+
+// Pestanas usuais do violão (forma de Mi: tônica na 6ª corda; forma de Lá: tônica na 5ª), nas 12 tônicas.
+// Entram depois dos shapes acima (abertos continuam primeiro); entre as duas formas, a de casa mais baixa vem antes.
+// Sem elas o gerador preferia desenhos parciais na região grave (C# = x431xx em vez de x46664).
+const BARRE_SHAPES = {
+  //       forma de Mi (6ª → 1ª, relativo à pestana)      forma de Lá
+  '':   { E: ['0 2 2 1 0 0', '1 3 4 2 1 1'], A: ['x 0 2 2 2 0', '0 1 2 3 4 1'] },
+  'm':  { E: ['0 2 2 0 0 0', '1 3 4 1 1 1'], A: ['x 0 2 2 1 0', '0 1 3 4 2 1'] },
+  '7':  { E: ['0 2 0 1 0 0', '1 3 1 2 1 1'], A: ['x 0 2 0 2 0', '0 1 3 1 4 1'] },
+  'm7': { E: ['0 2 0 0 0 0', '1 3 1 1 1 1'], A: ['x 0 2 0 1 0', '0 1 3 1 2 1'] },
+  '7M': { E: ['0 x 1 1 0 x', '1 0 3 4 2 0'], A: ['x 0 2 1 2 0', '0 1 3 2 4 1'] },
+};
+{
+  const ROOTS = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const base = CURATED['violao/padrao'];
+  const shape = ([rel, fing], b, nome) => ({
+    f: rel.split(' ').map(x => (x === 'x' ? 'x' : +x + b)).join('-'),
+    d: fing.split(' ').join('-'),
+    l: `Pestana na ${b}ª casa (forma de ${nome})`,
+  });
+  ROOTS.forEach((root, pc) => {
+    const bE = (pc - 4 + 12) % 12, bA = (pc - 9 + 12) % 12; // casa da tônica na 6ª (Mi) e na 5ª (Lá)
+    for (const [q, s] of Object.entries(BARRE_SHAPES)) {
+      const forms = [[bE, s.E, 'Mi'], [bA, s.A, 'Lá']].filter(([b]) => b >= 1 && b <= 10).sort((x, y) => x[0] - y[0]);
+      const sym = root + q;
+      const key = Object.keys(base).find(k => k === sym) || sym;
+      base[key] = [...(base[key] || []), ...forms.map(([b, sh, nome]) => shape(sh, b, nome))];
+    }
+  });
+}
